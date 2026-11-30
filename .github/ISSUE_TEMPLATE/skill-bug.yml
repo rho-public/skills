@@ -1,0 +1,37 @@
+name: A skill does the wrong thing
+description: A skill's instructions don't match what Rho does, or it behaves unexpectedly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If this is a security issue — a skill that could move money or expose data in a
+        way the person running it would not expect — stop and use private vulnerability
+        reporting instead. Do not describe it here.
+  - type: input
+    id: skill
+    attributes:
+      label: Which skill
+      placeholder: skills/pay-the-bills
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Which AI tool
+      placeholder: Claude, ChatGPT, Claude Code, Cursor...
+    validations:
+      required: true
+  - type: textarea
+    id: asked
+    attributes:
+      label: What you asked
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what you expected instead
+      description: Don't paste account numbers, balances, vendor details or screenshots of your Rho data.
+    validations:
+      required: true
