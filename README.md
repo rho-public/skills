@@ -1,15 +1,14 @@
 # Rho skills
 
 Skills that let an AI agent run a finance job in Rho for you — work out which bills to
-pay and set up the payments, keep an account above its floor, clean up last week's card
-expenses.
+pay, keep an account above its floor, clean up last week's card expenses.
 
 A skill is a set of instructions you add to Claude, ChatGPT or another AI tool. The tool
 reads it and uses your Rho connection to do the work.
 
 What an agent can do on its own depends on how you connect. Through the Rho connector it
-never moves money by itself: it sets up the transfer, the vendor payment or the card, and
-a person approves it in Rho. With an API token your own approval rules apply instead, so
+never moves money by itself: it sets up the transfer, the card or the new vendor, and a
+person approves it in Rho. With an API token your own approval rules apply instead, so
 some actions go through without a separate approval step. Every skill says which one it
 was built for.
 
