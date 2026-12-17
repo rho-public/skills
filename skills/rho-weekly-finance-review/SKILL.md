@@ -24,7 +24,7 @@ Make these calls in one step, and request every page (follow `next_page_token` u
 6. listCards with status `active`.
 7. listTransactions with status `failed`, transaction_type `card_debit`, initiated in the last 7 days.
 8. listScheduledTransactions.
-9. listAccountsPayableBills with status `awaiting_approval`, `ready_for_payment`, `missing_payment_details`, `failed_payment` and `scheduled`.
+9. listAccountsPayableBills with status `awaiting_approval`, `ready_for_payment`, `missing_payment_details`, `failed_payment`, `scheduled` and `pending_payment`.
 10. listInvoicingInvoices with status `overdue`, `unpaid` and `confirm_payment`.
 11. listSafes with status `active`, if the tool is available.
 
@@ -34,12 +34,13 @@ Skip a call whose tool is missing, and say which part of the review that leaves 
 
 Do every sum and division with a calculator or code when one is available, never by eye. Never add amounts in different currencies together.
 
-12. **Cash** is the sum of checking and savings balances. List each account. Show investment (Treasury) balances on their own line. A credit line is not cash.
-13. **Due soon.** Committed outflows for the next 7 days are:
-    - scheduled transactions with a `next_release_date` in that window
-    - bills `scheduled` with a `payment_date` in that window, unless a scheduled transaction's `bill.id` matches the bill
+12. **Cash** is the sum of checking and savings balances per currency. List each account. Show investment (Treasury) balances separately. Compare cash, commitments, burn and runway only within the same currency. Omit runway where matching cash flows are unavailable.
+13. **Due soon.** Total committed outflows over seven calendar days, today through day six.
+    - Start at `schedule.next_release_date`. Count a `one_time` payment once and add the amount of each recurring release in the window by `schedule.frequency`. A daily $100 payment on all seven days contributes $700.
+    - Skip null next dates and failed schedules. Flag `schedule.failed` for follow-up. Stop before an exclusive `end_date`. An `occurrence_count` caps the whole series. If the number remaining is unknown, show the possible range and flag a potential shortfall against the upper bound.
+    - Include `scheduled` bills by `payment_date` in the window and `pending_payment` bills as committed now. Skip payments already reflected in balances or counted by `bill.id`. Flag missing scheduled dates or uncertain overlaps and label the forecast incomplete.
 
-    Flag any checking account below zero, and flag cash below the committed outflows. Flag a scheduled transaction whose `schedule.failed` is true: it has stopped running.
+    Flag negative checking balances and cash below committed outflows.
 14. **Credit.** For each program, give `balance_due` and `balance_due_date`, `available_credit` of `credit_limit`, and pending charges. Say "past due" when `balance_due_date` is before today and `balance_due` is above zero. If cash is below the balance due, say so plainly.
 15. **Burn.** Monthly net burn is outflow minus inflow.
     - getCashflow leaves out months with no activity. Count a missing month as zero, unless it comes before the first month the tool returned.
@@ -52,7 +53,7 @@ Do every sum and division with a calculator or code when one is available, never
 17. **This week.** Net cash flow for last week, compared with the week before.
 18. **Card health.**
     - List active cards with a spending limit above zero whose `current_spend` is 80% or more of `spending_limit`, with days left until `spend_period_end`. A `fixed` card never resets: say so instead.
-    - Count the declined card charges from the last 7 days, and name each merchant and card.
+    - Count failed card debits initiated in the last 7 days and name each merchant and card. State that this count excludes declined attempts on pending or settled transactions, even when no debits failed. For a specific charge, check its attempts with listDeclinedAuthorizations.
 19. **SAFEs.** List each active SAFE whose `funding_status` is `awaiting_funds` or `partially_received`, with its `outstanding_amount`.
 
 ## Reply
@@ -69,7 +70,7 @@ Do every sum and division with a calculator or code when one is available, never
   - bills past their `due_date`, failed, waiting for approval or missing payment details → rho-review-bills
   - overdue invoices → rho-collect-receivables
   - cards near their limit → rho-manage-cards
-  - recent declines → rho-fix-declined-card
+  - failed card debits → rho-fix-declined-card
 - Then the details:
   - the accounts table
   - the three months of net burn

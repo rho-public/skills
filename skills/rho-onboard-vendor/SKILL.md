@@ -32,11 +32,14 @@ description: Add a vendor in Rho and invite them to enter their own payment deta
    - the payment method to request: `ach` (default), `wire`, `check` or `international`
    - whether to request a W-9: yes by default for a US vendor
    - optionally an address. A US address needs street, city, state and ZIP.
-4. Generate one `idempotency_key`. Reuse it only to resume this same request. After a rejection, an expiry or a failure, a new attempt needs a new yes and a new key.
+4. Generate one `idempotency_key` for the creation including its invitation. Keep it with the exact request until the outcome is known. Give each later invitation or reminder its own key and apply step 6 to each action.
 5. Call createAccountsPayableCounterparty with an `invitation` object, so Rho emails the vendor straight away.
    - Through Rho's MCP server, the vendor is created and the email sent only when the connected user approves in Rho. They approve the exact email address.
-   - An agent that calls the REST API directly creates the vendor and sends the email straight away.
-6. A `409` means the key was already used. Look for the vendor with listAccountsPayableCounterparties. Create under a new key only if the vendor isn't there, and only after the person confirms again.
+   - With a direct REST API token, the company's permissions and approval rules apply. The vendor can be created and the email sent immediately.
+6. A timeout, lost response or 5xx leaves the outcome unknown. A `409` means the key is in use. Neither authorizes a new key.
+   - Check getPendingAction if MCP returned an action ID. Look for the vendor with listAccountsPayableCounterparties (all pages). For an invitation or reminder, compare `invitation.sent_at` or `last_reminded_at` with the previous value using getAccountsPayableCounterparty. A matching vendor or timestamp alone cannot confirm that this request succeeded.
+   - Follow any `Retry-After`. Resume or retry only the identical request with the original key. If the result remains unclear, stop and report it. A missing vendor or unchanged timestamp alone never proves failure. Do not start a separate invite or reminder while the original send is unresolved.
+   - Only after confirmed rejection, expiry or definitive failure without execution may the person authorize a new attempt with a fresh yes and key.
 
 ## Follow up
 
@@ -45,15 +48,13 @@ description: Add a vendor in Rho and invite them to enter their own payment deta
    - Send an empty body when the vendor already has an `email`. If it has none, ask the person for one and send it. A reminder can't change the address.
    - Rho returns what it sent in `action`: a first invitation, a reminder, or a new invitation after an expired one.
    - A reminder can go only 24 hours after the last invitation or reminder (`invitation.last_reminded_at`, or `sent_at`). Earlier fails, so tell the person when it can go.
-   - It uses the same approval rules and one `idempotency_key` as creating.
+   - Get separate confirmation and use a distinct `idempotency_key` for this send. Follow the approval and retry rules in steps 5 and 6.
 
 ## Chase everyone who hasn't finished
 
 9. Call listAccountsPayableCounterparties with status `invited` and `incomplete`, every page.
 10. Show one table with these columns: vendor, email, status, invited on, expires, last reminder, and whether a reminder can go now.
-11. Send each eligible reminder (step 8), with one `idempotency_key` per vendor.
-    - Through Rho's MCP server, one yes to the list is enough, because each email is approved in Rho.
-    - Through the REST API, confirm each vendor separately.
+11. For each eligible reminder, confirm that vendor and email separately before step 8. A yes to the list never authorizes a batch.
 
 ## Reply
 
